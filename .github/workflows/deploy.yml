@@ -61,12 +61,22 @@ jobs:
 
       - name: Send success message to Telegram topic
         if: success()
+        env:
+          # CI script injection himoyasi: bu qiymatlar `${{ ... }}` orqali skript
+          # MATNIGA qo'yilmaydi, balki `env:` orqali jarayon muhitiga uzatiladi.
+          # Shu sababli commit xabari / branch nomi ichidagi backtick, $(...),
+          # qo'shtirnoq va `;` bash tomonidan BAJARILMAYDI — ular oddiy matn.
+          GH_COMMIT_MSG: ${{ github.event.head_commit.message }}
+          GH_ACTOR: ${{ github.actor }}
+          GH_REF_NAME: ${{ github.ref_name }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_SHA: ${{ github.sha }}
         run: |
-          COMMIT_MSG=$(echo "${{ github.event.head_commit.message }}" | head -c 200 | sed 's/[*_`\[]/\\&/g')
-          AUTHOR="${{ github.actor }}"
-          BRANCH="${{ github.ref_name }}"
+          COMMIT_MSG=$(printf '%s' "$GH_COMMIT_MSG" | head -c 200 | iconv -c -f UTF-8 -t UTF-8 | tr -d '*_`[]')
+          AUTHOR="${GH_ACTOR}"
+          BRANCH="${GH_REF_NAME}"
           TIME=$(date '+%Y-%m-%d %H:%M:%S')
-          COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
+          COMMIT_URL="https://github.com/${GH_REPOSITORY}/commit/${GH_SHA}"
           curl -s -X POST "https://api.telegram.org/bot${{ secrets.BOT_TOKEN }}/sendMessage" \
             -d chat_id="-1002678453781" \
             -d message_thread_id=881 \
@@ -75,12 +85,22 @@ jobs:
 
       - name: Send failure message to Telegram topic
         if: failure()
+        env:
+          # CI script injection himoyasi: bu qiymatlar `${{ ... }}` orqali skript
+          # MATNIGA qo'yilmaydi, balki `env:` orqali jarayon muhitiga uzatiladi.
+          # Shu sababli commit xabari / branch nomi ichidagi backtick, $(...),
+          # qo'shtirnoq va `;` bash tomonidan BAJARILMAYDI — ular oddiy matn.
+          GH_COMMIT_MSG: ${{ github.event.head_commit.message }}
+          GH_ACTOR: ${{ github.actor }}
+          GH_REF_NAME: ${{ github.ref_name }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_SHA: ${{ github.sha }}
         run: |
-          COMMIT_MSG=$(echo "${{ github.event.head_commit.message }}" | head -c 200 | sed 's/[*_`\[]/\\&/g')
-          AUTHOR="${{ github.actor }}"
-          BRANCH="${{ github.ref_name }}"
+          COMMIT_MSG=$(printf '%s' "$GH_COMMIT_MSG" | head -c 200 | iconv -c -f UTF-8 -t UTF-8 | tr -d '*_`[]')
+          AUTHOR="${GH_ACTOR}"
+          BRANCH="${GH_REF_NAME}"
           TIME=$(date '+%Y-%m-%d %H:%M:%S')
-          COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
+          COMMIT_URL="https://github.com/${GH_REPOSITORY}/commit/${GH_SHA}"
           ERROR_LOG=""
           if [ -f deploy.log ]; then
             ERROR_LOG=$(tail -n 15 deploy.log | sed 's/[`*_]/\\&/g' | sed 's/$/%0A/' | tr -d '\n')
